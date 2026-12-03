@@ -1,0 +1,375 @@
+
+<!DOCTYPE html>
+<html>
+<head>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>SNAPWAVE</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#eef5fa;font-family:Arial,sans-serif;color:#142d49}
+#app{max-width:500px;margin:auto;background:#f8fbff;min-height:100vh;padding-bottom:85px}
+header{background:#12375b;color:white;padding:19px 20px;display:flex;justify-content:space-between;align-items:center}
+.logo{font-size:25px;font-weight:900;letter-spacing:1px}
+.logo span{color:#ff963d}
+.avatar{background:#ff963d;color:#173653;border-radius:50%;width:39px;height:39px;display:grid;place-items:center;font-weight:bold}
+.page{display:none;padding:20px}
+.page.active{display:block}
+h2{margin:8px 0 18px;font-size:24px}
+h3{margin:8px 0}
+.muted{color:#7b8da1;font-size:13px}
+.card{background:white;border-radius:17px;padding:17px;margin:13px 0;box-shadow:0 3px 14px #183b5810}
+button{cursor:pointer;border:0;font-weight:bold}
+.primary{background:#ff963d;color:#173653;border-radius:12px;padding:13px 18px}
+.secondary{background:#e4f0fa;color:#174b78;border-radius:12px;padding:12px}
+input{width:100%;padding:14px;border:1px solid #dce5ed;border-radius:11px;margin:8px 0;font-size:15px;outline:none}
+input:focus{border-color:#2688cf}
+nav{position:fixed;bottom:0;left:50%;transform:translateX(-50%);width:100%;max-width:500px;background:white;border-top:1px solid #e3eaf0;display:flex;justify-content:space-around;padding:9px 3px calc(9px + env(safe-area-inset-bottom));z-index:10}
+nav button{background:none;color:#8092a4;font-size:11px;flex:1;padding:6px 1px}
+nav button span{display:block;font-size:21px;margin-bottom:4px}
+nav button.selected{color:#1676b8}
+nav button.cameraNav span{background:#ff963d;color:#153b5e;border-radius:50%;width:43px;height:43px;margin:0 auto 3px;display:grid;place-items:center}
+.hero{background:#12375b;color:white;border-radius:20px;padding:23px}
+.hero h2{font-size:29px}
+.hero p{color:#c4d9eb}
+.hero button{margin-top:10px}
+.row{display:flex;align-items:center;gap:12px}
+.grow{flex:1;min-width:0}
+.person{width:43px;height:43px;background:#e4f0fa;color:#176aa5;border-radius:50%;display:grid;place-items:center;font-weight:bold;font-size:17px;flex-shrink:0}
+.friend{display:flex;align-items:center;padding:12px 0;border-bottom:1px solid #edf1f5;gap:10px}
+.friend:last-child{border:0}
+.friend button{margin-left:auto}
+#video{width:100%;height:390px;object-fit:cover;background:#0c2944;border-radius:17px}
+.cameraArea{position:relative}
+.snapButton{width:75px;height:75px;border-radius:50%;background:white;border:5px solid #ff963d;position:absolute;bottom:18px;left:50%;transform:translateX(-50%);box-shadow:0 2px 12px #0005}
+#messages{height:310px;overflow:auto;background:#edf4f9;border-radius:14px;padding:12px}
+.bubble{max-width:82%;padding:11px 14px;border-radius:15px;margin:9px 0;background:white;overflow-wrap:anywhere}
+.bubble.mine{margin-left:auto;background:#d5edff}
+.bubble small{display:block;color:#8091a1;font-size:10px;margin-bottom:4px}
+#photos img{width:95px;height:110px;object-fit:cover;border-radius:12px;margin:4px}
+.code{font-size:23px;font-weight:bold;color:#1678b9;letter-spacing:1px}
+#status{font-size:13px;color:#607c94}
+</style>
+</head>
+<body>
+<div id="app">
+
+<header>
+<div class="logo">SNAP<span>WAVE</span></div>
+<div class="row">
+<div id="topName" style="font-size:13px">New user</div>
+<div class="avatar" id="topAvatar">N</div>
+</div>
+</header>
+
+<!-- HOME -->
+<section id="home" class="page active">
+<div class="hero">
+<p>YOUR WORLD, YOUR MOMENTS</p>
+<h2>What's the wave today?</h2>
+<p>Capture something worth remembering.</p>
+<button class="primary" onclick="show('camera')">Open camera →</button>
+</div>
+<div class="card">
+<div class="row">
+<div class="grow"><h3>Friends</h3><div class="muted">Your SNAPWAVE people</div></div>
+<strong id="friendCount">0</strong>
+</div>
+<button class="secondary" onclick="show('friends')">Find friends</button>
+</div>
+<div class="card">
+<h3>Recent chats</h3>
+<div id="recentChats" class="muted">Your conversations will show here.</div>
+</div>
+<div class="card">
+<h3>Welcome to SNAPWAVE 🧡</h3>
+<p class="muted">A place for pictures, conversations, and keeping up with your friends.</p>
+</div>
+</section>
+
+<!-- CAMERA -->
+<section id="camera" class="page">
+<h2>Camera</h2>
+<div class="cameraArea">
+<video id="video" autoplay playsinline muted></video>
+<button class="snapButton" onclick="takeSnap()" aria-label="Take picture"></button>
+</div>
+<div class="row" style="justify-content:space-between;margin-top:14px">
+<button class="secondary" onclick="startCamera()">Start camera</button>
+<button class="secondary" onclick="flipCamera()">Flip camera ↻</button>
+</div>
+<input id="caption" placeholder="Add a caption...">
+<div id="status">Allow camera access to start snapping.</div>
+<canvas id="canvas" hidden></canvas>
+<div class="card">
+<h3>Your memories</h3>
+<div id="photos" class="row" style="flex-wrap:wrap"></div>
+</div>
+</section>
+
+<!-- FRIENDS -->
+<section id="friends" class="page">
+<h2>Friends</h2>
+<div class="card">
+<h3>Your invite code</h3>
+<p class="muted">Share your username code with someone.</p>
+<div class="code" id="myCode">SW-NEWUSER</div>
+<button class="primary" onclick="copyCode()">Copy code</button>
+</div>
+<div class="card">
+<h3>Add a friend</h3>
+<input id="addCode" placeholder="Enter their SW invite code">
+<button class="primary" onclick="addFriend()">Add friend</button>
+<p class="muted">This demo only saves contacts in this browser.</p>
+</div>
+<div class="card">
+<h3>Your people</h3>
+<div id="friendList"></div>
+</div>
+</section>
+
+<!-- CHATS -->
+<section id="chats" class="page">
+<h2>Messages</h2>
+<div class="card">
+<div id="chatPeople" class="muted">Add a friend to begin.</div>
+</div>
+<div class="card">
+<div class="row">
+<div class="person" id="chatAvatar">?</div>
+<div class="grow">
+<strong id="chatTitle">Choose a conversation</strong>
+<div class="muted" id="chatSub">Your messages</div>
+</div>
+</div>
+<div id="messages" style="margin-top:15px">
+Select a friend to open a chat.
+</div>
+<div class="row" style="margin-top:10px">
+<input id="messageInput" placeholder="Write a message..." style="margin:0">
+<button class="primary" onclick="sendMessage()">➤</button>
+</div>
+</div>
+</section>
+
+<!-- PROFILE -->
+<section id="profile" class="page">
+<h2>Your profile</h2>
+<div class="card" style="text-align:center;padding:28px">
+<div class="avatar" style="width:75px;height:75px;font-size:30px;margin:auto" id="bigAvatar">N</div>
+<h2 id="profileName">New user</h2>
+<p class="muted">SNAPWAVE MEMBER</p>
+</div>
+<div class="card">
+<h3>Username</h3>
+<input id="username" maxlength="20" placeholder="Choose a username">
+<button class="primary" onclick="saveProfile()">Save username</button>
+</div>
+<div class="card">
+<h3>Your account</h3>
+<p class="muted">Invite code: <strong id="profileCode"></strong></p>
+<p class="muted">Friends: <span id="profileFriends">0</span></p>
+</div>
+</section>
+
+<nav>
+<button class="selected" data-page="home" onclick="show('home')"><span>⌂</span>Home</button>
+<button data-page="chats" onclick="show('chats')"><span>▤</span>Chats</button>
+<button class="cameraNav" data-page="camera" onclick="show('camera')"><span>●</span>Camera</button>
+<button data-page="friends" onclick="show('friends')"><span>♧</span>Friends</button>
+<button data-page="profile" onclick="show('profile')"><span>☺</span>Profile</button>
+</nav>
+</div>
+
+<script>
+const $=id=>document.getElementById(id);
+let user=localStorage.getItem("sw_user")||"NewUser";
+let friends=JSON.parse(localStorage.getItem("sw_friends")||"[]");
+let chats=JSON.parse(localStorage.getItem("sw_chats")||"{}");
+let pictures=[];
+let selected="";
+let stream=null;
+let facing="user";
+
+function save(){
+localStorage.setItem("sw_user",user);
+localStorage.setItem("sw_friends",JSON.stringify(friends));
+localStorage.setItem("sw_chats",JSON.stringify(chats));
+}
+function invite(){
+return "SW-"+user.toUpperCase().replace(/[^A-Z0-9]/g,"");
+}
+function show(page){
+document.querySelectorAll(".page").forEach(p=>p.classList.remove("active"));
+$(page).classList.add("active");
+document.querySelectorAll("nav button").forEach(b=>b.classList.toggle("selected",b.dataset.page===page));
+render();
+}
+function saveProfile(){
+let n=$("username").value.trim().replace(/\s/g,"");
+if(!n){alert("Choose a username first!");return;}
+if(n.length<3){alert("Username needs at least 3 characters.");return;}
+user=n;
+save();
+render();
+alert("Username saved!");
+}
+function copyCode(){
+if(navigator.clipboard){
+navigator.clipboard.writeText(invite()).then(()=>alert("Code copied!")).catch(()=>alert(invite()));
+}else alert(invite());
+}
+function addFriend(){
+let c=$("addCode").value.trim().toUpperCase();
+if(!c.startsWith("SW-")||c.length<4){alert("Enter a valid code.");return;}
+let n=c.slice(3);
+if(n===user.toUpperCase().replace(/[^A-Z0-9]/g,"")){alert("That's your own code!");return;}
+if(friends.includes(n)){alert("Already added!");return;}
+friends.push(n);
+chats[n]=chats[n]||[];
+$("addCode").value="";
+save();
+render();
+alert(n+" added to your contacts!");
+}
+function openChat(n){
+selected=n;
+show("chats");
+}
+function sendMessage(){
+let v=$("messageInput").value.trim();
+if(!v||!selected)return;
+chats[selected]=chats[selected]||[];
+chats[selected].push({from:user,text:v});
+$("messageInput").value="";
+save();
+render();
+}
+function safeText(s){
+let d=document.createElement("span");
+d.textContent=s;
+return d.innerHTML;
+}
+function render(){
+$("topName").textContent=user;
+$("topAvatar").textContent=user[0].toUpperCase();
+$("bigAvatar").textContent=user[0].toUpperCase();
+$("profileName").textContent=user;
+$("username").value=user;
+$("myCode").textContent=invite();
+$("profileCode").textContent=invite();
+$("friendCount").textContent=friends.length;
+$("profileFriends").textContent=friends.length;
+
+$("friendList").innerHTML="";
+$("chatPeople").innerHTML="";
+friends.forEach(n=>{
+let row=document.createElement("div");
+row.className="friend";
+let av=document.createElement("div");
+av.className="person";
+av.textContent=n[0];
+let label=document.createElement("div");
+label.className="grow";
+label.textContent=n;
+let btn=document.createElement("button");
+btn.className="secondary";
+btn.textContent="Message";
+btn.onclick=()=>openChat(n);
+row.append(av,label,btn);
+$("friendList").append(row);
+
+let chatBtn=document.createElement("button");
+chatBtn.className="secondary";
+chatBtn.style.margin="4px";
+chatBtn.textContent=n;
+chatBtn.onclick=()=>openChat(n);
+$("chatPeople").append(chatBtn);
+});
+
+if(!friends.length){
+$("friendList").textContent="No friends yet.";
+$("chatPeople").textContent="Add a friend to begin.";
+}
+
+$("recentChats").textContent=friends.length?friends.join(" · "):"Your conversations will show here.";
+
+if(selected){
+$("chatTitle").textContent=selected;
+$("chatAvatar").textContent=selected[0];
+let list=chats[selected]||[];
+$("messages").innerHTML="";
+list.forEach(m=>{
+let b=document.createElement("div");
+b.className="bubble "+(m.from===user?"mine":"");
+let small=document.createElement("small");
+small.textContent=m.from===user?"You":m.from;
+let txt=document.createElement("div");
+txt.textContent=m.text;
+b.append(small,txt);
+$("messages").append(b);
+});
+if(!list.length)$("messages").textContent="Say hello!";
+$("messages").scrollTop=$("messages").scrollHeight;
+}else{
+$("chatTitle").textContent="Choose a conversation";
+$("chatAvatar").textContent="?";
+$("messages").textContent="Select a friend to open a chat.";
+}
+}
+
+async function startCamera(){
+try{
+if(!navigator.mediaDevices||!navigator.mediaDevices.getUserMedia){
+$("status").textContent="Camera requires a secure HTTPS page.";
+return;
+}
+if(stream)stream.getTracks().forEach(t=>t.stop());
+stream=await navigator.mediaDevices.getUserMedia({
+video:{facingMode:facing},audio:false
+});
+$("video").srcObject=stream;
+$("status").textContent="Camera is ready!";
+}catch(e){
+$("status").textContent="Camera unavailable. Check browser permissions.";
+}
+}
+function flipCamera(){
+facing=facing==="user"?"environment":"user";
+startCamera();
+}
+function takeSnap(){
+let v=$("video");
+if(!stream||!v.videoWidth){
+$("status").textContent="Start your camera first!";
+return;
+}
+let c=$("canvas"),ctx=c.getContext("2d");
+c.width=v.videoWidth;
+c.height=v.videoHeight;
+ctx.drawImage(v,0,0);
+let cap=$("caption").value.trim();
+if(cap){
+ctx.font="bold 32px Arial";
+ctx.textAlign="center";
+ctx.fillStyle="white";
+ctx.shadowColor="black";
+ctx.shadowBlur=5;
+ctx.fillText(cap,c.width/2,c.height-35);
+}
+let url=c.toDataURL("image/jpeg",.85);
+pictures.unshift(url);
+let img=document.createElement("img");
+img.src=url;
+img.onclick=()=>{
+let a=document.createElement("a");
+a.href=url;
+a.download="snapwave.jpg";
+a.click();
+};
+$("photos").prepend(img);
+$("status").textContent="Picture taken! Tap it to download.";
+}
+render();
+</script>
+</body>
+</html>
